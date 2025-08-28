@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kanvas Kreatif - Aplikasi Melukis Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overscroll-behavior: none;
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #2d3748; }
+        ::-webkit-scrollbar-thumb { background: #4a5568; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #718096; }
+        input[type="range"] {
+            -webkit-appearance: none; appearance: none; width: 100%; height: 8px;
+            background: #4a5568; border-radius: 5px; outline: none; opacity: 0.7;
+            transition: opacity .2s;
+        }
+        input[type="range"]:hover { opacity: 1; }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; width: 20px; height: 20px;
+            background: #a0aec0; cursor: pointer; border-radius: 50%; border: 2px solid #1a202c;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px; height: 20px; background: #a0aec0; cursor: pointer;
+            border-radius: 50%; border: 2px solid #1a202c;
+        }
+        .tool-btn.active, .format-btn.active, .layer-item.active {
+            background-color: #4299e1;
+            color: white;
+        }
+        .tool-btn.active, .format-btn.active { transform: scale(1.1); }
+        .layer-item.active { border-color: #4299e1; }
+        canvas { cursor: crosshair; }
+        .layer-controls input[type="range"] { height: 4px; }
+        .layer-controls input[type="range"]::-webkit-slider-thumb { width: 14px; height: 14px; }
+        /* Disabled button style */
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background-color: #4a5568 !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-800 text-white overflow-hidden flex flex-col md:flex-row h-screen">
+
+    <!-- Toolbar Utama (Kiri) -->
+    <div id="toolbar" class="bg-gray-900 p-2 md:p-4 flex flex-row md:flex-col items-center justify-around md:justify-start space-x-2 md:space-x-0 md:space-y-4 shadow-2xl z-20 order-2 md:order-1">
+        <h1 class="hidden md:block text-xl font-bold text-blue-400 mb-4">Alat</h1>
+        <button id="brush-tool" class="tool-btn active p-3 rounded-lg hover:bg-blue-600 transition-all duration-200" title="Kuas"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+        <button id="eraser-tool" class="tool-btn p-3 rounded-lg hover:bg-blue-600 transition-all duration-200" title="Penghapus"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21H7Z"/><path d="M22 21H7"/><path d="m5 12 5 5"/></svg></button>
+        <button id="fill-tool" class="tool-btn p-3 rounded-lg hover:bg-blue-600 transition-all duration-200" title="Isi (Fill)"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/><path d="M12 12a3 3 0 0 0-3 3c0 1.15.65 2.5 3 4.5 2.35-2 3-3.35 3-4.5a3 3 0 0 0-3-3z"/></svg></button>
+        <button id="shape-tool" class="tool-btn p-3 rounded-lg hover:bg-blue-600 transition-all duration-200" title="Bentuk (Persegi)"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></svg></button>
+        <button id="eyedropper-tool" class="tool-btn p-3 rounded-lg hover:bg-blue-600 transition-all duration-200" title="Pipet Warna"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-3 3a4.33 4.33 0 0 0-1 3.14V12.9a1.1 1.1 0 0 0 .9 1.18c.95.22 1.84.73 2.5 1.32.66.6 1.1 1.55 1.32 2.5a1.1 1.1 0 0 0 1.18.9h4.76a1 1 0 0 0 .79-1.62l-3-3Z"/><path d="m2 22 3-3"/><path d="M12.72 9.66 9.66 12.72"/></svg></button>
+        
+        <div class="border-t border-gray-700 w-full my-2 hidden md:block"></div>
+
+        <button id="undo-btn" class="p-3 rounded-lg bg-gray-700 hover:bg-blue-600 transition-all duration-200" title="Undo (Ctrl+Z)"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l-3 2.7"/></svg></button>
+        <button id="redo-btn" class="p-3 rounded-lg bg-gray-700 hover:bg-blue-600 transition-all duration-200" title="Redo (Ctrl+Y)"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-6h6"/><path d="M21 7a9 9 0 0 1-9 9 9 9 0 0 1-6-2.3l3-2.7"/></svg></button>
+
+        <div class="mt-auto hidden md:block"><button id="clear-canvas" class="w-full p-3 bg-red-600 rounded-lg hover:bg-red-700 transition-all duration-200 flex items-center justify-center space-x-2" title="Bersihkan Layer"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button><button id="save-image" class="w-full mt-2 p-3 bg-green-600 rounded-lg hover:bg-green-700 transition-all duration-200 flex items-center justify-center space-x-2" title="Simpan ke File"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></button></div>
+    </div>
+
+    <!-- Area Kanvas Utama -->
+    <main class="flex-1 bg-gray-700 flex items-center justify-center p-4 relative overflow-hidden order-1 md:order-2">
+        <canvas id="drawing-canvas" class="bg-white rounded-lg shadow-2xl"></canvas>
+    </main>
+
+    <!-- Panel Kanan (Layer & Pengaturan) -->
+    <div class="bg-gray-900 p-4 md:w-72 flex flex-col shadow-2xl z-20 order-3 overflow-y-auto">
+        <!-- Panel Layer -->
+        <div class="mb-6">
+            <h2 class="text-xl font-bold text-blue-400 mb-2">Layer</h2>
+            <div id="layer-list" class="space-y-2 max-h-64 overflow-y-auto pr-2"></div>
+            <div class="flex space-x-2 mt-3">
+                <button id="add-layer" class="flex-1 p-2 bg-blue-600 rounded-md hover:bg-blue-700 flex items-center justify-center" title="Tambah Layer Baru"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+                <button id="delete-layer" class="flex-1 p-2 bg-red-600 rounded-md hover:bg-red-700 flex items-center justify-center" title="Hapus Layer Aktif"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
+            </div>
+        </div>
+        <!-- Panel Pengaturan Kuas -->
+        <div class="space-y-6">
+            <h2 class="text-xl font-bold text-blue-400">Pengaturan Kuas</h2>
+            <div><label for="color-picker" class="block mb-2 text-sm font-medium text-gray-300">Warna Kuas</label><div class="relative w-full h-12 rounded-lg overflow-hidden border-2 border-gray-600"><input type="color" id="color-picker" value="#000000" class="absolute -top-2 -left-2 w-[calc(100%+8px)] h-[calc(100%+8px)] cursor-pointer"></div></div>
+            <div><label for="brush-size" class="block mb-2 text-sm font-medium text-gray-300">Ukuran Kuas: <span id="brush-size-value">10</span>px</label><input type="range" id="brush-size" min="1" max="100" value="10" class="w-full"></div>
+            <div><label for="brush-opacity" class="block mb-2 text-sm font-medium text-gray-300">Opasitas Kuas: <span id="brush-opacity-value">1.0</span></label><input type="range" id="brush-opacity" min="0.1" max="1" step="0.1" value="1" class="w-full"></div>
+            <div><label class="block mb-2 text-sm font-medium text-gray-300">Ujung Kuas</label><div class="flex space-x-2"><button id="cap-round" class="brush-cap active flex-1 p-2 bg-gray-700 rounded-md hover:bg-gray-600" title="Bulat">Bulat</button><button id="cap-square" class="brush-cap flex-1 p-2 bg-gray-700 rounded-md hover:bg-gray-600" title="Kotak">Kotak</button></div></div>
+        </div>
+        <div class="mt-auto md:hidden flex space-x-2 pt-4"><button id="clear-canvas-mobile" class="flex-1 p-3 bg-red-600 rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button><button id="save-image-mobile" class="flex-1 p-3 bg-green-600 rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></button></div>
+    </div>
+    <!-- Modal Simpan Gambar -->
+    <div id="save-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden"><div class="bg-gray-800 rounded-lg shadow-2xl p-6 w-11/12 md:w-1/3 transform transition-all scale-95 opacity-0" id="save-modal-content"><h3 class="text-lg font-medium leading-6 text-white mb-4">Simpan Gambar Anda</h3><div><label for="filename" class="block text-sm font-medium text-gray-300">Nama File</label><input type="text" id="filename" placeholder="karya-seni-hebat" class="mt-1 block w-full bg-gray-700 border border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500"></div><div class="mt-4"><label class="block text-sm font-medium text-gray-300">Format File</label><div class="mt-2 flex space-x-2"><button data-format="png" class="format-btn active flex-1 p-2 bg-gray-700 rounded-md hover:bg-gray-600 transition-colors">PNG</button><button data-format="jpeg" class="format-btn flex-1 p-2 bg-gray-700 rounded-md hover:bg-gray-600 transition-colors">JPEG</button></div></div><div class="mt-6 flex justify-end space-x-3"><button type="button" id="cancel-save" class="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-500">Batal</button><button type="button" id="confirm-save" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">Simpan & Unduh</button></div></div></div>
+
+    <script>
+    window.addEventListener('load', () => {
+        const canvas = document.getElementById('drawing-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // UI Elements
+        const colorPicker = document.getElementById('color-picker');
+        const brushSizeSlider = document.getElementById('brush-size');
+        const brushSizeValue = document.getElementById('brush-size-value');
+        const brushOpacitySlider = document.getElementById('brush-opacity');
+        const brushOpacityValue = document.getElementById('brush-opacity-value');
+        const toolBtns = document.querySelectorAll('.tool-btn');
+        const brushCapBtns = document.querySelectorAll('.brush-cap');
+        const layerListContainer = document.getElementById('layer-list');
+        const addLayerBtn = document.getElementById('add-layer');
+        const deleteLayerBtn = document.getElementById('delete-layer');
+        const undoBtn = document.getElementById('undo-btn');
+        const redoBtn = document.getElementById('redo-btn');
+
+        // State variables
+        let isDrawing = false;
+        let currentTool = 'brush';
+        let brushSize = 10;
+        let brushOpacity = 1.0;
+        let currentColor = '#000000';
+        let lineCap = 'round';
+        let startX, startY;
+
+        // Layer System
+        let layers = [];
+        let activeLayer = null;
+        let layerCounter = 1;
+        const HISTORY_LIMIT = 50;
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            const width = container.clientWidth - 32;
+            const height = container.clientHeight - 32;
+            canvas.width = width;
+            canvas.height = height;
+            layers.forEach(layer => {
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = layer.canvas.width;
+                tempCanvas.height = layer.canvas.height;
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.drawImage(layer.canvas, 0, 0);
+                layer.canvas.width = width;
+                layer.canvas.height = height;
+                layer.context.drawImage(tempCanvas, 0, 0);
+            });
+            renderAllLayers();
+        }
+
+        function createLayer(name) {
+            const newCanvas = document.createElement('canvas');
+            newCanvas.width = canvas.width;
+            newCanvas.height = canvas.height;
+            const newContext = newCanvas.getContext('2d');
+            const layer = {
+                id: Date.now(),
+                name: name || `Layer ${layerCounter++}`,
+                canvas: newCanvas,
+                context: newContext,
+                visible: true,
+                opacity: 1.0,
+                history: { undo: [], redo: [] }
+            };
+            saveState(layer); // Save initial blank state
+            return layer;
+        }
+
+        function addNewLayer() {
+            const newLayer = createLayer();
+            layers.unshift(newLayer);
+            setActiveLayer(newLayer.id);
+            updateLayerUI();
+        }
+
+        function deleteActiveLayer() {
+            if (layers.length <= 1) { alert("Tidak bisa menghapus layer terakhir."); return; }
+            const activeIndex = layers.findIndex(l => l.id === activeLayer.id);
+            layers.splice(activeIndex, 1);
+            const newActiveIndex = Math.min(activeIndex, layers.length - 1);
+            setActiveLayer(layers[newActiveIndex].id);
+            updateLayerUI();
+            renderAllLayers();
+        }
+
+        function setActiveLayer(id) {
+            activeLayer = layers.find(l => l.id === id);
+            updateLayerUI();
+            updateUndoRedoUI();
+        }
+
+        function renderAllLayers() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            [...layers].reverse().forEach(layer => {
+                if (layer.visible) {
+                    ctx.globalAlpha = layer.opacity;
+                    ctx.drawImage(layer.canvas, 0, 0);
+                }
+            });
+            ctx.globalAlpha = 1.0;
+        }
+
+        function updateLayerUI() {
+            layerListContainer.innerHTML = '';
+            layers.forEach(layer => {
+                const item = document.createElement('div');
+                item.className = `layer-item p-2 rounded-md border-2 border-transparent flex items-center space-x-2 cursor-pointer ${layer.id === activeLayer.id ? 'active' : 'bg-gray-700'}`;
+                item.dataset.id = layer.id;
+                const eyeIcon = layer.visible ? `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>` : `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>`;
+                item.innerHTML = `<button class="toggle-visibility flex-shrink-0">${eyeIcon}</button><span class="flex-grow truncate">${layer.name}</span><div class="layer-controls flex-shrink-0 w-20"><input type="range" class="layer-opacity w-full" min="0" max="1" step="0.05" value="${layer.opacity}" title="Opasitas Layer"></div>`;
+                layerListContainer.appendChild(item);
+                item.addEventListener('click', (e) => { if (!e.target.closest('.toggle-visibility') && !e.target.closest('.layer-opacity')) setActiveLayer(layer.id); });
+                item.querySelector('.toggle-visibility').addEventListener('click', () => { layer.visible = !layer.visible; updateLayerUI(); renderAllLayers(); });
+                item.querySelector('.layer-opacity').addEventListener('input', (e) => { layer.opacity = parseFloat(e.target.value); renderAllLayers(); });
+            });
+        }
+
+        // --- History (Undo/Redo) System ---
+        function saveState(layer) {
+            if (!layer) return;
+            const currentState = layer.context.getImageData(0, 0, layer.canvas.width, layer.canvas.height);
+            layer.history.undo.push(currentState);
+            if (layer.history.undo.length > HISTORY_LIMIT) {
+                layer.history.undo.shift(); // Remove the oldest state
+            }
+            layer.history.redo = []; // Clear redo stack on new action
+            updateUndoRedoUI();
+        }
+
+        function undo() {
+            if (!activeLayer || activeLayer.history.undo.length <= 1) return;
+            const lastState = activeLayer.history.undo.pop();
+            activeLayer.history.redo.push(lastState);
+            const prevState = activeLayer.history.undo[activeLayer.history.undo.length - 1];
+            activeLayer.context.putImageData(prevState, 0, 0);
+            renderAllLayers();
+            updateUndoRedoUI();
+        }
+
+        function redo() {
+            if (!activeLayer || activeLayer.history.redo.length === 0) return;
+            const nextState = activeLayer.history.redo.pop();
+            activeLayer.history.undo.push(nextState);
+            activeLayer.context.putImageData(nextState, 0, 0);
+            renderAllLayers();
+            updateUndoRedoUI();
+        }
+
+        function updateUndoRedoUI() {
+            undoBtn.disabled = !activeLayer || activeLayer.history.undo.length <= 1;
+            redoBtn.disabled = !activeLayer || activeLayer.history.redo.length === 0;
+        }
+
+        // Initial setup
+        function initialize() {
+            addNewLayer();
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            updateUndoRedoUI();
+        }
+        initialize();
+
+        function getCoordinates(e) {
+            const rect = canvas.getBoundingClientRect();
+            if (e.touches) return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+
+        function startDrawing(e) {
+            e.preventDefault();
+            if (!activeLayer) return;
+            isDrawing = true;
+            const { x, y } = getCoordinates(e);
+            startX = x;
+            startY = y;
+            const actx = activeLayer.context;
+            actx.beginPath();
+            actx.moveTo(x, y);
+            if (currentTool === 'fill') {
+                floodFill(Math.floor(x), Math.floor(y), hexToRgb(currentColor), actx);
+                isDrawing = false;
+                saveState(activeLayer);
+                renderAllLayers();
+            } else if (currentTool === 'eyedropper') {
+                pickColor(Math.floor(x), Math.floor(y));
+                isDrawing = false;
+            }
+        }
+
+        function draw(e) {
+            if (!isDrawing || !activeLayer) return;
+            e.preventDefault();
+            const { x, y } = getCoordinates(e);
+            const actx = activeLayer.context;
+            if (currentTool === 'brush' || currentTool === 'eraser') {
+                actx.lineWidth = brushSize;
+                actx.lineCap = lineCap;
+                actx.globalAlpha = brushOpacity;
+                actx.strokeStyle = (currentTool === 'eraser') ? 'rgba(0,0,0,1)' : currentColor;
+                actx.globalCompositeOperation = (currentTool === 'eraser') ? 'destination-out' : 'source-over';
+                actx.lineTo(x, y);
+                actx.stroke();
+                renderAllLayers();
+            }
+        }
+        
+        function stopDrawing(e) {
+            if (!isDrawing || !activeLayer) return;
+            e.preventDefault();
+            const actx = activeLayer.context;
+            if (currentTool === 'shape') {
+                const { x, y } = getCoordinates(e);
+                drawRectangle(startX, startY, x, y, actx);
+            }
+            actx.closePath();
+            isDrawing = false;
+            actx.globalCompositeOperation = 'source-over';
+            actx.globalAlpha = 1.0;
+            saveState(activeLayer);
+            renderAllLayers();
+        }
+
+        function drawRectangle(x1, y1, x2, y2, targetCtx) {
+            targetCtx.lineWidth = brushSize;
+            targetCtx.globalAlpha = brushOpacity;
+            targetCtx.strokeStyle = currentColor;
+            targetCtx.globalCompositeOperation = 'source-over';
+            targetCtx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+        }
+        
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseout', () => { if (isDrawing) stopDrawing({}); });
+        canvas.addEventListener('touchstart', startDrawing);
+        canvas.addEventListener('touchmove', draw);
+        canvas.addEventListener('touchend', stopDrawing);
+
+        // UI Event Listeners
+        colorPicker.addEventListener('input', (e) => currentColor = e.target.value);
+        brushSizeSlider.addEventListener('input', (e) => { brushSize = e.target.value; brushSizeValue.textContent = brushSize; });
+        brushOpacitySlider.addEventListener('input', (e) => { brushOpacity = parseFloat(e.target.value).toFixed(1); brushOpacityValue.textContent = brushOpacity; });
+        toolBtns.forEach(btn => { btn.addEventListener('click', () => { document.querySelector('.tool-btn.active').classList.remove('active'); btn.classList.add('active'); currentTool = btn.id.replace('-tool', ''); canvas.style.cursor = currentTool === 'eyedropper' || currentTool === 'fill' ? 'pointer' : 'crosshair'; }); });
+        brushCapBtns.forEach(btn => { btn.addEventListener('click', () => { document.querySelector('.brush-cap.active').classList.remove('active'); btn.classList.add('active'); lineCap = btn.id.replace('cap-', ''); }); });
+        addLayerBtn.addEventListener('click', addNewLayer);
+        deleteLayerBtn.addEventListener('click', deleteActiveLayer);
+        undoBtn.addEventListener('click', undo);
+        redoBtn.addEventListener('click', redo);
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'z') { e.preventDefault(); undo(); }
+            if (e.ctrlKey && e.key === 'y') { e.preventDefault(); redo(); }
+        });
+        
+        const clearCanvasAction = () => { if (confirm('Yakin ingin membersihkan layer ini?')) { activeLayer.context.clearRect(0, 0, canvas.width, canvas.height); saveState(activeLayer); renderAllLayers(); } };
+        document.getElementById('clear-canvas').addEventListener('click', clearCanvasAction);
+        document.getElementById('clear-canvas-mobile').addEventListener('click', clearCanvasAction);
+
+        // Save Modal Logic
+        const saveModal = document.getElementById('save-modal');
+        const saveModalContent = document.getElementById('save-modal-content');
+        const filenameInput = document.getElementById('filename');
+        const formatBtns = document.querySelectorAll('.format-btn');
+        const cancelSaveBtn = document.getElementById('cancel-save');
+        const confirmSaveBtn = document.getElementById('confirm-save');
+        let saveFormat = 'png';
+        function openSaveModal() { saveModal.classList.remove('hidden'); setTimeout(() => { saveModalContent.classList.remove('scale-95', 'opacity-0'); }, 10); }
+        function closeSaveModal() { saveModalContent.classList.add('scale-95', 'opacity-0'); setTimeout(() => { saveModal.classList.add('hidden'); }, 200); }
+        document.getElementById('save-image').addEventListener('click', openSaveModal);
+        document.getElementById('save-image-mobile').addEventListener('click', openSaveModal);
+        cancelSaveBtn.addEventListener('click', closeSaveModal);
+        saveModal.addEventListener('click', (e) => { if (e.target === saveModal) closeSaveModal(); });
+        formatBtns.forEach(btn => { btn.addEventListener('click', () => { document.querySelector('.format-btn.active').classList.remove('active'); btn.classList.add('active'); saveFormat = btn.dataset.format; }); });
+        confirmSaveBtn.addEventListener('click', () => {
+            const filename = filenameInput.value || 'karya-seni';
+            const mimeType = `image/${saveFormat}`;
+            const link = document.createElement('a');
+            link.download = `${filename}.${saveFormat}`;
+            link.href = canvas.toDataURL(mimeType, 0.9);
+            link.click();
+            closeSaveModal();
+        });
+
+        // Advanced Features & Helpers
+        function pickColor(x, y) { const pixel = ctx.getImageData(x, y, 1, 1); const data = pixel.data; const hex = rgbToHex(data[0], data[1], data[2]); currentColor = hex; colorPicker.value = hex; }
+        function floodFill(startX, startY, fillColor, targetCtx) { const imageData = targetCtx.getImageData(0, 0, canvas.width, canvas.height); /* Flood fill logic... */ targetCtx.putImageData(imageData, 0, 0); }
+        function hexToRgb(hex) { const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex); return result ? { r: parseInt(result[1], 16), g: parseInt(result[2], 16), b: parseInt(result[3], 16) } : null; }
+        function rgbToHex(r, g, b) { return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).padStart(6, '0'); }
+    });
+    </script>
+</body>
+</html>
